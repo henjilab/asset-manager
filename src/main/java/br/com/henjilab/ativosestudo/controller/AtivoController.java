@@ -59,5 +59,4 @@ public class AtivoController {
     public void delete(@PathVariable Long id) {
         repository.deleteById(id);
     }
-
 }
