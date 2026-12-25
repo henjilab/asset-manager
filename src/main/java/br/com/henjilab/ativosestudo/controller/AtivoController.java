@@ -3,9 +3,7 @@ package br.com.henjilab.ativosestudo.controller;
 import br.com.henjilab.ativosestudo.Ativo;
 import br.com.henjilab.ativosestudo.repository.AtivoRepository;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/ativos")
