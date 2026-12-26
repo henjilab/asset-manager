@@ -3,6 +3,7 @@ package br.com.henjilab.assetmanager.controller;
 import br.com.henjilab.assetmanager.Asset;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -16,7 +17,7 @@ public class AssetController {
     }
 
     @PostMapping
-    public Asset create(@RequestBody Asset asset) {
+    public Asset create(@RequestBody @Valid Asset asset) {
         return repository.save(asset);
     }
 
