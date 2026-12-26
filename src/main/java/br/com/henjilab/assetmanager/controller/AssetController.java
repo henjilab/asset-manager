@@ -1,8 +1,8 @@
 package br.com.henjilab.assetmanager.controller;
 
-import br.com.henjilab.assetmanager.Asset;
-import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
-import br.com.henjilab.assetmanager.repository.AssetRepository;
+import br.com.henjilab.assetmanager.dto.AssetRequest;
+import br.com.henjilab.assetmanager.dto.AssetResponse;
+import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.service.AssetService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -18,23 +18,23 @@ public class AssetController {
     }
 
     @PostMapping
-    public Asset create(@RequestBody @Valid Asset asset) {
-        return service.create(asset);
+    public AssetResponse create(@RequestBody @Valid AssetRequest request) {
+        return service.create(request);
     }
 
     @GetMapping
-    public List<Asset> list() {
+    public List<AssetResponse> list() {
         return service.list();
     }
 
     @GetMapping("/{id}")
-    public Asset findById(@PathVariable Long id) {
+    public AssetResponse findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
     @PatchMapping("/{id}")
-    public Asset update(@PathVariable Long id, @RequestBody Asset data) {
-        return service.update(id, data);
+    public AssetResponse update(@PathVariable Long id, @RequestBody @Valid AssetUpdateRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

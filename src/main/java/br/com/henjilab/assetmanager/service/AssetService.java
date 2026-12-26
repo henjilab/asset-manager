@@ -1,10 +1,12 @@
 package br.com.henjilab.assetmanager.service;
 
 import br.com.henjilab.assetmanager.Asset;
+import br.com.henjilab.assetmanager.dto.AssetRequest;
+import br.com.henjilab.assetmanager.dto.AssetResponse;
+import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
@@ -17,41 +19,55 @@ public class AssetService {
         this.repository = repository;
     }
 
-    public Asset create(Asset asset) {
-        return repository.save(asset);
+    public AssetResponse create(AssetRequest request) {
+        Asset asset = new Asset(
+                request.assetTag(),
+                request.category(),
+                request.brand(),
+                request.model(),
+                request.location(),
+                request.owner()
+        );
+        return AssetResponse.from(repository.save(asset));
     }
 
-    public List<Asset> list() {
-        return repository.findAll();
+    public List<AssetResponse> list() {
+        return repository.findAll().stream()
+                .map(AssetResponse::from)
+                .toList();
     }
 
-    public Asset findById(Long id) {
+    public AssetResponse findById(Long id) {
+        return AssetResponse.from(findAsset(id));
+    }
+
+    private Asset findAsset(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new AssetNotFoundException(id));
     }
 
-    public Asset update(Long id, Asset data) {
-        Asset currentAsset = findById(id);
+    public AssetResponse update(Long id, AssetUpdateRequest request) {
+        Asset currentAsset = findAsset(id);
 
-        if (data.getAssetTag() != null) {
-            currentAsset.setAssetTag(data.getAssetTag());
+        if (request.assetTag() != null) {
+            currentAsset.setAssetTag(request.assetTag());
         }
-        if (data.getCategory() != null) {
-            currentAsset.setCategory(data.getCategory());
+        if (request.category() != null) {
+            currentAsset.setCategory(request.category());
         }
-        if (data.getBrand() != null) {
-            currentAsset.setBrand(data.getBrand());
+        if (request.brand() != null) {
+            currentAsset.setBrand(request.brand());
         }
-        if (data.getModel() != null) {
-            currentAsset.setModel(data.getModel());
+        if (request.model() != null) {
+            currentAsset.setModel(request.model());
         }
-        if (data.getLocation() != null) {
-            currentAsset.setLocation(data.getLocation());
+        if (request.location() != null) {
+            currentAsset.setLocation(request.location());
         }
-        if (data.getOwner() != null) {
-            currentAsset.setOwner(data.getOwner());
+        if (request.owner() != null) {
+            currentAsset.setOwner(request.owner());
         }
-        return repository.save(currentAsset);
+        return AssetResponse.from(repository.save(currentAsset));
     }
 
     public void delete(Long id) {
