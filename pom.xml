@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>br.com.henjilab</groupId>
-    <artifactId>ativos-estudo</artifactId>
+    <artifactId>assetManager</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>ativos-estudo</name>
-    <description>ativos-estudo</description>
+    <name>assetManager</name>
+    <description>assetManager</description>
     <url/>
     <licenses>
         <license/>

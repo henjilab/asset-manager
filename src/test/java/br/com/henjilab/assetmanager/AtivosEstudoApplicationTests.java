@@ -1,10 +1,10 @@
-package br.com.henjilab.ativosestudo;
+package br.com.henjilab.assetmanager;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class AtivosEstudoApplicationTests {
+class AssetManagerApplicationTests {
 
     @Test
     void contextLoads() {

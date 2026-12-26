@@ -1,6 +1,6 @@
-# Ativos API
+# Assets API
 
-API REST para cadastro e controle de ativos de TI (notebooks, monitores, periféricos), construída como projeto de estudo de **Java + Spring Boot**.
+API REST para cadastro e controle de assets de TI (notebooks, monitores, periféricos), construída como projeto de estudo de **Java + Spring Boot**.
 
 ## Tecnologias
 
@@ -16,17 +16,17 @@ O projeto segue a separação em camadas:
 
 - `controller` — recebe as requisições HTTP e devolve as respostas em JSON
 - `repository` — conversa com o banco de dados (Spring Data JPA, sem SQL manual)
-- `Ativo` — entidade JPA que representa a tabela de ativos
+- `Asset` — entidade JPA que representa a tabela de assets
 
 ## Endpoints
 
 | Método | Rota          | Descrição                              |
 |--------|---------------|----------------------------------------|
-| POST   | `/ativos`     | Cadastra um novo ativo                 |
-| GET    | `/ativos`     | Lista todos os ativos                  |
-| GET    | `/ativos/{id}`| Busca um ativo pelo id                 |
-| PATCH  | `/ativos/{id}`| Atualiza parcialmente um ativo         |
-| DELETE | `/ativos/{id}`| Remove um ativo                        |
+| POST   | `/assets`     | Cadastra um novo asset                 |
+| GET    | `/assets`     | Lista todos os assets                  |
+| GET    | `/assets/{id}`| Busca um asset pelo id                 |
+| PATCH  | `/assets/{id}`| Atualiza parcialmente um asset         |
+| DELETE | `/assets/{id}`| Remove um asset                        |
 
 O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original.
 
@@ -42,10 +42,10 @@ A API sobe em `http://localhost:8080`.
 
 ## Exemplo de uso
 
-Cadastrar um ativo:
+Cadastrar um asset:
 
 ```http
-POST http://localhost:8080/ativos
+POST http://localhost:8080/assets
 Content-Type: application/json
 
 {
@@ -58,10 +58,10 @@ Content-Type: application/json
 }
 ```
 
-Atualizar só o local do ativo 1:
+Atualizar só o local do asset 1:
 
 ```http
-PATCH http://localhost:8080/ativos/1
+PATCH http://localhost:8080/assets/1
 Content-Type: application/json
 
 {
@@ -71,7 +71,7 @@ Content-Type: application/json
 
 ## Próximos passos
 
-- [ ] Tratamento de erros (404 para ativo não encontrado)
+- [ ] Tratamento de erros (404 para asset não encontrado)
 - [ ] Validação dos dados de entrada (Bean Validation)
 - [ ] Camada de serviço (service)
 - [ ] PostgreSQL no lugar do H2
