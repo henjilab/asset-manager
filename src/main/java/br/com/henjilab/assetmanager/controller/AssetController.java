@@ -3,6 +3,7 @@ package br.com.henjilab.assetmanager.controller;
 import br.com.henjilab.assetmanager.Asset;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
+import br.com.henjilab.assetmanager.service.AssetService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -10,55 +11,34 @@ import java.util.List;
 @RestController
 @RequestMapping("/assets")
 public class AssetController {
-    private final AssetRepository repository;
+    private final AssetService service;
 
-    public AssetController(AssetRepository repository) {
-        this.repository = repository;
+    public AssetController(AssetService service) {
+        this.service = service;
     }
 
     @PostMapping
     public Asset create(@RequestBody @Valid Asset asset) {
-        return repository.save(asset);
+        return service.create(asset);
     }
 
     @GetMapping
     public List<Asset> list() {
-        return repository.findAll();
+        return service.list();
     }
 
     @GetMapping("/{id}")
     public Asset findById(@PathVariable Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new AssetNotFoundException(id));
+        return service.findById(id);
     }
 
     @PatchMapping("/{id}")
     public Asset update(@PathVariable Long id, @RequestBody Asset data) {
-        Asset currentAsset = repository.findById(id)
-                .orElseThrow(() -> new AssetNotFoundException(id));
-        if(data.getAssetTag() != null) {
-            currentAsset.setAssetTag(data.getAssetTag());
-        }
-        if(data.getCategory() != null) {
-            currentAsset.setCategory(data.getCategory());
-        }
-        if(data.getBrand() != null) {
-            currentAsset.setBrand(data.getBrand());
-        }
-        if(data.getModel() != null) {
-            currentAsset.setModel(data.getModel());
-        }
-        if(data.getLocation() != null) {
-            currentAsset.setLocation(data.getLocation());
-        }
-        if(data.getOwner() != null) {
-            currentAsset.setOwner(data.getOwner());
-        }
-        return repository.save(currentAsset);
+        return service.update(id, data);
     }
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        repository.deleteById(id);
+        service.delete(id);
     }
 }
