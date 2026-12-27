@@ -3,6 +3,7 @@ package br.com.henjilab.assetmanager.service;
 import br.com.henjilab.assetmanager.Asset;
 import br.com.henjilab.assetmanager.dto.AssetRequest;
 import br.com.henjilab.assetmanager.dto.AssetResponse;
+import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,21 @@ class AssetServiceTest {
 
         AssetResponse response = service.create(request);
         assertEquals("077990", response.assetTag());
+        assertEquals("Notebook", response.category());
+        assertEquals("owner.user", response.owner());
+    }
+
+    @Test
+    void updateShouldChangeOnlyProvidedFields() {
+        Asset existing = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
+        AssetUpdateRequest request = new AssetUpdateRequest(null, null, null, null, "Financeiro", null);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(existing));
+        when(repository.save(any(Asset.class))).thenReturn(existing);
+
+        AssetResponse response = service.update(1L, request);
+
+        assertEquals("Financeiro", response.location());
         assertEquals("Notebook", response.category());
         assertEquals("owner.user", response.owner());
     }
