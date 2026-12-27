@@ -11,5 +11,22 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  mysql:
+    image: mysql:8.4
+    container_name: asset-manager-mysql
+    profiles:
+      - mysql
+    environment:
+      MYSQL_DATABASE: asset_manager
+      MYSQL_USER: asset_user
+      MYSQL_PASSWORD: asset_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+
 volumes:
   postgres_data:
+  mysql_data:

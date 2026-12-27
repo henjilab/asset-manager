@@ -6,9 +6,11 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 
 - Java 25
 - Spring Boot 4.2.1 (Spring Web, Spring Data JPA, Bean Validation)
-- PostgreSQL 17 via Docker Compose
+- PostgreSQL 17 via Docker Compose (banco padrão)
+- MySQL 8.4 via Docker Compose (profile alternativo `mysql`)
 - Swagger/OpenAPI (springdoc)
-- JUnit 5 e Mockito (testes unitários)
+- JUnit 5, Mockito e MockMvc (testes de service e controller)
+- H2 em memória apenas nos testes
 - Lombok
 - Maven
 
@@ -45,7 +47,9 @@ O PATCH é parcial: só os campos enviados no JSON são alterados, os demais man
 
 ## Como rodar
 
-Pré-requisitos: JDK 25, Maven (ou abrir o projeto no IntelliJ IDEA) e Docker.
+Pré-requisitos: JDK 25 e Docker. O projeto usa o Maven Wrapper, então não é necessário instalar o Maven separadamente.
+
+### PostgreSQL (padrão)
 
 Sobe o PostgreSQL:
 
@@ -56,11 +60,35 @@ docker compose up -d
 Sobe a API:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
+```
+
+No Windows PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw`.
+
+### MySQL (alternativo)
+
+Sobe o MySQL pelo profile do Docker Compose:
+
+```bash
+docker compose --profile mysql up -d mysql
+```
+
+Sobe a API com o profile `mysql` do Spring:
+
+```bash
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=mysql"
 ```
 
 A API fica em `http://localhost:8080` e a documentação interativa em
 `http://localhost:8080/swagger-ui.html`.
+
+### Testes
+
+```bash
+./mvnw test
+```
+
+Os testes usam H2 em memória e não dependem do PostgreSQL ou do MySQL estarem ligados.
 
 ## Exemplo de uso
 
@@ -100,6 +128,7 @@ Content-Type: application/json
 - [x] PostgreSQL no lugar do H2
 - [x] Documentação com Swagger/OpenAPI
 - [x] Testes unitários do service (JUnit/Mockito)
-- [ ] Ampliar a cobertura de testes (controller)
+- [x] Testes do controller (MockMvc)
+- [x] Compatibilidade com MySQL via profile
 - [ ] Paginação e filtros na listagem de ativos
-- [ ] Autenticação com Spring Security
+- [ ] Autenticação com Spring Security e JWT
