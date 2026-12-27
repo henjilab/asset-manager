@@ -1,0 +1,90 @@
+package br.com.henjilab.assetmanager.controller;
+
+import br.com.henjilab.assetmanager.dto.AssetRequest;
+import br.com.henjilab.assetmanager.dto.AssetResponse;
+import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
+import br.com.henjilab.assetmanager.service.AssetService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+
+@WebMvcTest(AssetController.class)
+class AssetControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private AssetService service;
+
+    @Test
+    void createShouldReturnCreatedAsset() throws Exception {
+        AssetResponse response = new AssetResponse(1L, "077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
+        when(service.create(any(AssetRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post("/assets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetTag": "077990",
+                                  "category": "Notebook",
+                                  "brand": "Dell",
+                                  "model": "Pro 16",
+                                  "location": "TI",
+                                  "owner": "owner.user"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assetTag").value("077990"))
+                .andExpect(jsonPath("$.owner").value("owner.user"));
+    }
+
+    @Test
+    void createShouldReturnBadRequestWhenAssetTagIsInvalid() throws Exception {
+        mockMvc.perform(post("/assets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "assetTag": "123",
+                                  "category": "Notebook",
+                                  "brand": "Dell",
+                                  "model": "Pro 16",
+                                  "location": "TI",
+                                  "owner": "owner.user"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.assetTag").exists());
+    }
+
+    @Test
+    void findByIdShouldReturnNotFoundWhenAssetDoesNotExist() throws Exception {
+        when(service.findById(99L)).thenThrow(new AssetNotFoundException(99L));
+
+        mockMvc.perform(get("/assets/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Asset not found: id 99"));
+    }
+
+    @Test
+    void listShouldReturnAllAssets() throws Exception {
+        AssetResponse asset = new AssetResponse(1L, "077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
+        when(service.list()).thenReturn(List.of(asset));
+
+        mockMvc.perform(get("/assets"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].assetTag").value("077990"));
+    }
+}
