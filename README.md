@@ -6,6 +6,7 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 
 - Java 25
 - Spring Boot 4.2.1 (Spring Web, Spring Data JPA, Bean Validation)
+- Spring Security com autenticação JWT (OAuth2 Resource Server)
 - PostgreSQL 17 via Docker Compose (banco padrão)
 - MySQL 8.4 via Docker Compose (profile alternativo `mysql`)
 - Swagger/OpenAPI (springdoc)
@@ -21,7 +22,8 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 - `controller` — recebe as requisições HTTP e devolve as respostas em JSON. Só conhece os DTOs.
 - `service` — concentra as regras de negócio e a conversão entre DTOs e entidade.
 - `repository` — conversa com o banco de dados (Spring Data JPA, sem SQL manual).
-- `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial) e `AssetResponse` (saída). A entidade nunca é exposta diretamente.
+- `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial), `AssetResponse` (saída), `LoginRequest` e `LoginResponse`. A entidade nunca é exposta diretamente.
+- `config` — configuração do Spring Security e da emissão/validação do JWT.
 - `exception` — exceções próprias e tratamento global de erros.
 - `Asset` — entidade JPA que representa a tabela de ativos.
 
@@ -29,6 +31,7 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 
 | Método | Rota           | Descrição                              |
 |--------|----------------|----------------------------------------|
+| POST   | `/auth/login`  | Autentica e retorna um JWT             |
 | POST   | `/assets`      | Cadastra um novo ativo                 |
 | GET    | `/assets`      | Lista todos os ativos                  |
 | GET    | `/assets/{id}` | Busca um ativo pelo id                 |
@@ -36,6 +39,18 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 | DELETE | `/assets/{id}` | Remove um ativo                        |
 
 O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original.
+
+## Autenticação
+
+A API é stateless e usa JWT. Faça login em `POST /auth/login` e envie o token retornado nas demais requisições:
+
+```http
+Authorization: Bearer <token>
+```
+
+Sem token válido, os endpoints de ativos retornam **401 Unauthorized**. Credenciais inválidas no login também retornam **401**, com a mensagem genérica `Invalid username or password`. O token expira em 30 minutos.
+
+As credenciais e o segredo de assinatura são configurados por variáveis de ambiente (`APP_USERNAME`, `APP_PASSWORD` e `JWT_SECRET`). Os valores padrão do projeto são apenas para desenvolvimento local.
 
 ## Validação e erros
 
@@ -88,14 +103,27 @@ A API fica em `http://localhost:8080` e a documentação interativa em
 ./mvnw test
 ```
 
-Os testes usam H2 em memória e não dependem do PostgreSQL ou do MySQL estarem ligados.
+São 11 testes automatizados: service, controllers, autenticação JWT e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL ou do MySQL estarem ligados.
 
 ## Exemplo de uso
 
-Cadastrar um ativo:
+Fazer login:
+
+```http
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "username": "field.tech",
+  "password": "field-password"
+}
+```
+
+Cadastrar um ativo com o token retornado:
 
 ```http
 POST http://localhost:8080/assets
+Authorization: Bearer <token>
 Content-Type: application/json
 
 {
@@ -112,6 +140,7 @@ Atualizar só o local do ativo 1:
 
 ```http
 PATCH http://localhost:8080/assets/1
+Authorization: Bearer <token>
 Content-Type: application/json
 
 {
@@ -130,5 +159,5 @@ Content-Type: application/json
 - [x] Testes unitários do service (JUnit/Mockito)
 - [x] Testes do controller (MockMvc)
 - [x] Compatibilidade com MySQL via profile
+- [x] Autenticação com Spring Security e JWT
 - [ ] Paginação e filtros na listagem de ativos
-- [ ] Autenticação com Spring Security e JWT
