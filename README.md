@@ -8,6 +8,7 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 - Spring Boot 4.2.1 (Spring Web, Spring Data JPA, Bean Validation)
 - Spring Security com autenticação JWT (OAuth2 Resource Server)
 - PostgreSQL 17 via Docker Compose (banco padrão)
+- Flyway (migrations versionadas do schema)
 - MySQL 8.4 via Docker Compose (profile alternativo `mysql`)
 - Swagger/OpenAPI (springdoc)
 - JUnit 5, Mockito e MockMvc (testes de service e controller)
@@ -69,11 +70,20 @@ As credenciais e o segredo de assinatura são configurados por variáveis de amb
 
 ## Validação e erros
 
-- Todos os campos do cadastro são obrigatórios (`@NotBlank`).
-- O `assetTag` (número de patrimônio) precisa ter exatamente 6 dígitos.
+- Os campos do cadastro são obrigatórios (`@NotBlank`), exceto `notes`, uma observação opcional sobre o ativo.
+- O `assetTag` (número de patrimônio) precisa ter exatamente 6 dígitos. A regra é reforçada em três camadas: validação no DTO, `length = 6` na entidade e coluna `varchar(6)` única no banco.
 - Dado inválido retorna **400** com um mapa campo → mensagem de erro.
 - Id inexistente retorna **404** com mensagem clara: `{"error": "Asset not found: id 99"}`.
 - Patrimônio (`assetTag`) duplicado retorna **409 Conflict** — a unicidade é garantida por restrição no banco e tratada na API.
+
+## Banco de dados e migrations
+
+O schema é versionado com Flyway: cada mudança no banco é uma migration numerada em `src/main/resources/db/migration`, aplicada automaticamente na subida da aplicação. O Hibernate roda com `ddl-auto=validate` — ele apenas confere se a entidade bate com a tabela, sem criar ou alterar nada.
+
+- `V1__create_asset_table.sql` — cria a sequence e a tabela de ativos.
+- `V2__add_notes_to_asset.sql` — adiciona a coluna de observações (`notes`).
+
+Migration que já foi aplicada não é editada; correções e evoluções entram como uma nova versão.
 
 ## Como rodar
 
@@ -147,7 +157,8 @@ Content-Type: application/json
   "brand": "Dell",
   "model": "Pro 16",
   "location": "TI",
-  "owner": "marcos.rsantos"
+  "owner": "marcos.rsantos",
+  "notes": "Screen has a small scratch"
 }
 ```
 
@@ -183,5 +194,6 @@ Content-Type: application/json
 - [x] Compatibilidade com MySQL via profile
 - [x] Autenticação com Spring Security e JWT
 - [x] Paginação e filtros na listagem de ativos
-- [ ] Migrations versionadas com Flyway
+- [x] Migrations versionadas com Flyway
 - [ ] Mensageria com RabbitMQ
+- [ ] Registro de auditoria (quem criou/alterou e quando)
