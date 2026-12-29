@@ -9,7 +9,8 @@ public record AssetResponse(
         String brand,
         String model,
         String location,
-        String owner
+        String owner,
+        String notes
 ) {
     public static AssetResponse from(Asset asset) {
         return new AssetResponse(
@@ -19,7 +20,8 @@ public record AssetResponse(
                 asset.getBrand(),
                 asset.getModel(),
                 asset.getLocation(),
-                asset.getOwner()
+                asset.getOwner(),
+                asset.getNotes()
         );
 
     }

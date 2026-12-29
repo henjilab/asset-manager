@@ -21,6 +21,8 @@ public record AssetRequest(
         String location,
 
         @NotBlank(message = "owner is required")
-        String owner
+        String owner,
+
+        String notes
 ) {
 }

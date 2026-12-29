@@ -27,7 +27,8 @@ public class AssetService {
                 request.brand(),
                 request.model(),
                 request.location(),
-                request.owner()
+                request.owner(),
+                request.notes()
         );
         return AssetResponse.from(repository.save(asset));
     }
@@ -87,12 +88,13 @@ public class AssetService {
         if (request.owner() != null) {
             currentAsset.setOwner(request.owner());
         }
+        if (request.notes() != null) {
+            currentAsset.setNotes(request.notes());
+        }
         return AssetResponse.from(repository.save(currentAsset));
     }
 
     public void delete(Long id) {
-
         repository.deleteById(id);
-
     }
 }

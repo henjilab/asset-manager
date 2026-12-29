@@ -9,6 +9,7 @@ public record AssetUpdateRequest(
         String brand,
         String model,
         String location,
-        String owner
+        String owner,
+        String notes
 ) {
 }

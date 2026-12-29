@@ -1,0 +1,1 @@
+alter table asset add column notes varchar(1000);

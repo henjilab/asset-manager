@@ -35,7 +35,7 @@ class AssetServiceTest {
     private AssetService service;
 
     @Test
-    void findByIdShoulThrowWhenAssetDoesNotExist() {
+    void findByIdShouldThrowWhenAssetDoesNotExist() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(AssetNotFoundException.class, () -> service.findById(99L));
@@ -43,8 +43,8 @@ class AssetServiceTest {
 
     @Test
     void createShouldReturnAssetResponseWithSavedData() {
-        AssetRequest request = new AssetRequest("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
-        Asset saved = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
+        AssetRequest request = new AssetRequest("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user", "Screen has a small scratch");
+        Asset saved = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user", "Screen has a small scratch");
 
         when(repository.save(any(Asset.class))).thenReturn(saved);
 
@@ -56,8 +56,8 @@ class AssetServiceTest {
 
     @Test
     void updateShouldChangeOnlyProvidedFields() {
-        Asset existing = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
-        AssetUpdateRequest request = new AssetUpdateRequest(null, null, null, null, "Financeiro", null);
+        Asset existing = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user", "Screen has a small scratch");
+        AssetUpdateRequest request = new AssetUpdateRequest(null, null, null, null, "Financeiro", null, null);
 
         when(repository.findById(1L)).thenReturn(Optional.of(existing));
         when(repository.save(any(Asset.class))).thenReturn(existing);
@@ -71,7 +71,7 @@ class AssetServiceTest {
 
     @Test
     void listShouldReturnPagedAssetsFromRepository() {
-        Asset asset = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
+        Asset asset = new Asset("077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user", "Screen has a small scratch");
         Page<Asset> page = new PageImpl<>(List.of(asset), PageRequest.of(0, 2), 7);
 
         when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
