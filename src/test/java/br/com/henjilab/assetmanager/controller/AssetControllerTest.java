@@ -10,6 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -92,13 +96,17 @@ class AssetControllerTest {
     }
 
     @Test
-    void listShouldReturnAllAssets() throws Exception {
+    void listShouldReturnPagedAssets() throws Exception {
         AssetResponse asset = new AssetResponse(1L, "077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user");
-        when(service.list()).thenReturn(List.of(asset));
+        Page<AssetResponse> page = new PageImpl<>(List.of(asset), PageRequest.of(0, 10), 1);
+        when(service.list(any(), any(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/assets").with(jwt()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].assetTag").value("077990"));
+                .andExpect(jsonPath("$.content[0].assetTag").value("077990"))
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.page.totalPages").value(1));
+
     }
 
     @Test

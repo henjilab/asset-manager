@@ -6,9 +6,10 @@ import br.com.henjilab.assetmanager.dto.AssetResponse;
 import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class AssetService {
@@ -31,10 +32,29 @@ public class AssetService {
         return AssetResponse.from(repository.save(asset));
     }
 
-    public List<AssetResponse> list() {
-        return repository.findAll().stream()
-                .map(AssetResponse::from)
-                .toList();
+    public Page<AssetResponse> list(String category, String location, Pageable pageable) {
+        Specification<Asset> specification = Specification.unrestricted();
+
+        if(category != null && !category.isBlank()) {
+            specification = specification.and(
+                    (root, query, criteriaBuilder) ->
+                            criteriaBuilder.equal(
+                                    criteriaBuilder.lower(root.get("category")), category.toLowerCase())
+            );
+        }
+
+        if(location != null && !location.isBlank()) {
+            specification = specification.and(
+                    (root, query, criteriaBuilder) ->
+                            criteriaBuilder.equal(
+                                    criteriaBuilder.lower(root.get("location")),
+                                    location.toLowerCase()
+                            )
+            );
+        }
+
+        return repository.findAll(specification, pageable)
+                .map(AssetResponse::from);
     }
 
     public AssetResponse findById(Long id) {

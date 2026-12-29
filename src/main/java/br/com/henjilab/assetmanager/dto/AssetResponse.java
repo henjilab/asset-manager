@@ -21,5 +21,6 @@ public record AssetResponse(
                 asset.getLocation(),
                 asset.getOwner()
         );
+
     }
 }

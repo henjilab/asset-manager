@@ -29,16 +29,31 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 
 ## Endpoints
 
-| Método | Rota           | Descrição                              |
-|--------|----------------|----------------------------------------|
-| POST   | `/auth/login`  | Autentica e retorna um JWT             |
-| POST   | `/assets`      | Cadastra um novo ativo                 |
-| GET    | `/assets`      | Lista todos os ativos                  |
-| GET    | `/assets/{id}` | Busca um ativo pelo id                 |
-| PATCH  | `/assets/{id}` | Atualiza parcialmente um ativo         |
-| DELETE | `/assets/{id}` | Remove um ativo                        |
+| Método | Rota           | Descrição                                          |
+|--------|----------------|----------------------------------------------------|
+| POST   | `/auth/login`  | Autentica e retorna um JWT                         |
+| POST   | `/assets`      | Cadastra um novo ativo                             |
+| GET    | `/assets`      | Lista ativos com paginação e filtros               |
+| GET    | `/assets/{id}` | Busca um ativo pelo id                             |
+| PATCH  | `/assets/{id}` | Atualiza parcialmente um ativo                     |
+| DELETE | `/assets/{id}` | Remove um ativo                                    |
 
 O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original.
+
+### Paginação e filtros
+
+A listagem é paginada e aceita filtros opcionais por categoria e local:
+
+```http
+GET /assets?page=0&size=10&sort=id,asc
+GET /assets?category=Notebook
+GET /assets?location=TI&page=0&size=2
+```
+
+- `page` começa em 0 e o tamanho padrão é 10, com teto de 100 por página.
+- Os filtros `category` e `location` são opcionais, combináveis e ignoram maiúsculas/minúsculas.
+- A resposta traz os itens em `content` e os totais em `page` (`totalElements` e `totalPages`), refletindo o filtro aplicado.
+- Filtro sem resultado retorna página vazia com status 200.
 
 ## Autenticação
 
@@ -103,7 +118,7 @@ A API fica em `http://localhost:8080` e a documentação interativa em
 ./mvnw test
 ```
 
-São 11 testes automatizados: service, controllers, autenticação JWT e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL ou do MySQL estarem ligados.
+São 12 testes automatizados: service, controllers, autenticação JWT e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL ou do MySQL estarem ligados.
 
 ## Exemplo de uso
 
@@ -136,6 +151,13 @@ Content-Type: application/json
 }
 ```
 
+Listar notebooks paginados:
+
+```http
+GET http://localhost:8080/assets?category=Notebook&page=0&size=10
+Authorization: Bearer <token>
+```
+
 Atualizar só o local do ativo 1:
 
 ```http
@@ -160,4 +182,6 @@ Content-Type: application/json
 - [x] Testes do controller (MockMvc)
 - [x] Compatibilidade com MySQL via profile
 - [x] Autenticação com Spring Security e JWT
-- [ ] Paginação e filtros na listagem de ativos
+- [x] Paginação e filtros na listagem de ativos
+- [ ] Migrations versionadas com Flyway
+- [ ] Mensageria com RabbitMQ

@@ -6,8 +6,10 @@ import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.service.AssetService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/assets")
@@ -24,10 +26,14 @@ public class AssetController {
         return service.create(request);
     }
 
-    @Operation(summary = "List all assets")
+    @Operation(summary = "List assets with pagination and filters")
     @GetMapping
-    public List<AssetResponse> list() {
-        return service.list();
+    public PagedModel<AssetResponse> list(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String location,
+            @PageableDefault(size = 10, sort = "id") Pageable pageable
+            ) {
+        return new PagedModel<>(service.list(category, location, pageable));
     }
 
     @Operation(summary = "Find an asset by id")
