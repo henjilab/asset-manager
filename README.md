@@ -24,11 +24,11 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 - `controller` — recebe as requisições HTTP e devolve as respostas em JSON. Só conhece os DTOs.
 - `service` — concentra as regras de negócio e a conversão entre DTOs e entidade.
 - `repository` — conversa com o banco de dados (Spring Data JPA, sem SQL manual).
-- `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial), `AssetResponse` (saída), `LoginRequest` e `LoginResponse`. A entidade nunca é exposta diretamente.
-- `config` — configuração do Spring Security, da emissão/validação do JWT e da mensageria (exchange, fila e binding do RabbitMQ).
+- `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial), `AssetResponse` (saída), `AssetHistoryResponse` (saída do histórico), `LoginRequest` e `LoginResponse`. A entidade nunca é exposta diretamente.
+- `config` — configuração do Spring Security, da emissão/validação do JWT, da mensageria (exchange, fila e binding do RabbitMQ) e da auditoria (quem é o usuário logado).
 - `messaging` — evento `AssetCreatedEvent` e o consumidor que registra a notificação de ativo criado.
 - `exception` — exceções próprias e tratamento global de erros.
-- `Asset` — entidade JPA que representa a tabela de ativos.
+- `domain` — entidades JPA: `Asset` (tabela de ativos) e `AssetHistory` (tabela de histórico de alterações).
 
 ## Endpoints
 
@@ -40,6 +40,7 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 | GET    | `/assets/{id}` | Busca um ativo pelo id                             |
 | PATCH  | `/assets/{id}` | Atualiza parcialmente um ativo                     |
 | DELETE | `/assets/{id}` | Remove um ativo                                    |
+| GET    | `/assets/{id}/history` | Histórico de alterações do ativo, paginado |
 
 O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original.
 
@@ -84,8 +85,18 @@ O schema é versionado com Flyway: cada mudança no banco é uma migration numer
 
 - `V1__create_asset_table.sql` — cria a sequence e a tabela de ativos.
 - `V2__add_notes_to_asset.sql` — adiciona a coluna de observações (`notes`).
+- `V3__add_audit_columns_to_asset.sql` — adiciona as colunas de auditoria (`created_at`, `created_by`, `updated_at`, `updated_by`).
+- `V4__create_asset_history_table.sql` — cria a tabela de histórico de alterações, com índice por ativo.
 
 Migration que já foi aplicada não é editada; correções e evoluções entram como uma nova versão.
+
+## Auditoria e histórico
+
+Cada ativo carrega quem o criou e quem o alterou por último, e quando: `createdAt`, `createdBy`, `updatedAt` e `updatedBy`, preenchidos automaticamente pelo Spring Data JPA a partir do usuário do JWT. Os campos de criação nunca são sobrescritos.
+
+Além disso, toda alteração fica registrada numa tabela de histórico, uma linha por campo alterado, com valor antigo, valor novo, quem alterou e quando. A criação e a remoção do ativo também geram registro, com uma foto completa do ativo em JSON — dá para ver como ele nasceu e como estava quando foi removido.
+
+O histórico é consultado em `GET /assets/{id}/history`, paginado, do registro mais recente para o mais antigo. Ele sobrevive à remoção do ativo: um ativo deletado continua tendo seu histórico consultável. O endpoint só retorna **404** quando não existe ativo nem histórico para o id informado; página além do fim retorna lista vazia com os totais da paginação.
 
 ## Mensageria
 
@@ -204,4 +215,7 @@ Content-Type: application/json
 - [x] Paginação e filtros na listagem de ativos
 - [x] Migrations versionadas com Flyway
 - [x] Mensageria com RabbitMQ
-- [ ] Registro de auditoria (quem criou/alterou e quando)
+- [x] Registro de auditoria (quem criou/alterou e quando)
+- [x] Histórico completo de alterações por ativo
+- [ ] `publicId` UUIDv7 exposto na API
+- [ ] Front-end Angular consumindo a API
