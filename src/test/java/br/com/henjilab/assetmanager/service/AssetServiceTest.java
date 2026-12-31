@@ -1,12 +1,14 @@
 package br.com.henjilab.assetmanager.service;
 
-import br.com.henjilab.assetmanager.Asset;
 import br.com.henjilab.assetmanager.config.RabbitMqConfig;
+import br.com.henjilab.assetmanager.domain.Asset;
+import br.com.henjilab.assetmanager.domain.AssetHistory;
 import br.com.henjilab.assetmanager.dto.AssetRequest;
 import br.com.henjilab.assetmanager.dto.AssetResponse;
 import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.messaging.AssetCreatedEvent;
+import br.com.henjilab.assetmanager.repository.AssetHistoryRepository;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +37,9 @@ class AssetServiceTest {
 
     @Mock
     private AssetRepository repository;
+
+    @Mock
+    private AssetHistoryRepository assetHistoryRepository;
 
     @Mock
     private RabbitTemplate rabbitTemplate;
@@ -81,6 +86,7 @@ class AssetServiceTest {
         assertEquals("Financeiro", response.location());
         assertEquals("Notebook", response.category());
         assertEquals("owner.user", response.owner());
+        verify(assetHistoryRepository).save(any(AssetHistory.class));
     }
 
     @Test

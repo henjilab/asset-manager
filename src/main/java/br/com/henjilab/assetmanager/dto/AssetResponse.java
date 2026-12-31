@@ -1,6 +1,8 @@
 package br.com.henjilab.assetmanager.dto;
 
-import br.com.henjilab.assetmanager.Asset;
+import br.com.henjilab.assetmanager.domain.Asset;
+
+import java.time.Instant;
 
 public record AssetResponse(
         Long id,
@@ -10,7 +12,11 @@ public record AssetResponse(
         String model,
         String location,
         String owner,
-        String notes
+        String notes,
+        Instant createdAt,
+        Instant updatedAt,
+        String createdBy,
+        String updatedBy
 ) {
     public static AssetResponse from(Asset asset) {
         return new AssetResponse(
@@ -21,7 +27,11 @@ public record AssetResponse(
                 asset.getModel(),
                 asset.getLocation(),
                 asset.getOwner(),
-                asset.getNotes()
+                asset.getNotes(),
+                asset.getCreatedAt(),
+                asset.getUpdatedAt(),
+                asset.getCreatedBy(),
+                asset.getUpdatedBy()
         );
 
     }

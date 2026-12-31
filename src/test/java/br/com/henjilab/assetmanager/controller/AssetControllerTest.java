@@ -46,7 +46,10 @@ class AssetControllerTest {
 
     @Test
     void createShouldReturnCreatedAsset() throws Exception {
-        AssetResponse response = new AssetResponse(1L, "077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user", "Screen has a small scratch");
+        AssetResponse response = new AssetResponse(1L, "077990",
+                "Notebook", "Dell", "Pro 16", "TI",
+                "owner.user", "Screen has a small scratch",
+                null, null, null, null);
         when(service.create(any(AssetRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/assets")
@@ -98,7 +101,10 @@ class AssetControllerTest {
 
     @Test
     void listShouldReturnPagedAssets() throws Exception {
-        AssetResponse asset = new AssetResponse(1L, "077990", "Notebook", "Dell", "Pro 16", "TI", "owner.user", "Screen has a small scratch");
+        AssetResponse asset = new AssetResponse(1L, "077990",
+                "Notebook", "Dell", "Pro 16", "TI",
+                "owner.user", "Screen has a small scratch",
+                null, null, null, null);
         Page<AssetResponse> page = new PageImpl<>(List.of(asset), PageRequest.of(0, 10), 1);
         when(service.list(any(), any(), any(Pageable.class))).thenReturn(page);
 

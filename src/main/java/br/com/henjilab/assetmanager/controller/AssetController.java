@@ -1,5 +1,6 @@
 package br.com.henjilab.assetmanager.controller;
 
+import br.com.henjilab.assetmanager.dto.AssetHistoryResponse;
 import br.com.henjilab.assetmanager.dto.AssetRequest;
 import br.com.henjilab.assetmanager.dto.AssetResponse;
 import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
@@ -31,9 +32,15 @@ public class AssetController {
     public PagedModel<AssetResponse> list(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String location,
-            @PageableDefault(size = 10, sort = "id") Pageable pageable
-            ) {
+            @PageableDefault(size = 10, sort = "id") Pageable pageable) {
         return new PagedModel<>(service.list(category, location, pageable));
+    }
+
+    @GetMapping("/{id}/history")
+    public PagedModel<AssetHistoryResponse> history(
+            @PathVariable Long id,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return new PagedModel<>(service.history(id, pageable));
     }
 
     @Operation(summary = "Find an asset by id")
