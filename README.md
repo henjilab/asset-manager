@@ -9,6 +9,7 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 - Spring Security com autenticação JWT (OAuth2 Resource Server)
 - PostgreSQL 17 via Docker Compose (banco padrão)
 - Flyway (migrations versionadas do schema)
+- RabbitMQ (mensageria assíncrona com Spring AMQP)
 - MySQL 8.4 via Docker Compose (profile alternativo `mysql`)
 - Swagger/OpenAPI (springdoc)
 - JUnit 5, Mockito e MockMvc (testes de service e controller)
@@ -24,7 +25,8 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 - `service` — concentra as regras de negócio e a conversão entre DTOs e entidade.
 - `repository` — conversa com o banco de dados (Spring Data JPA, sem SQL manual).
 - `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial), `AssetResponse` (saída), `LoginRequest` e `LoginResponse`. A entidade nunca é exposta diretamente.
-- `config` — configuração do Spring Security e da emissão/validação do JWT.
+- `config` — configuração do Spring Security, da emissão/validação do JWT e da mensageria (exchange, fila e binding do RabbitMQ).
+- `messaging` — evento `AssetCreatedEvent` e o consumidor que registra a notificação de ativo criado.
 - `exception` — exceções próprias e tratamento global de erros.
 - `Asset` — entidade JPA que representa a tabela de ativos.
 
@@ -85,13 +87,19 @@ O schema é versionado com Flyway: cada mudança no banco é uma migration numer
 
 Migration que já foi aplicada não é editada; correções e evoluções entram como uma nova versão.
 
+## Mensageria
+
+Ao cadastrar um ativo, a API publica um evento `asset.created` no RabbitMQ (exchange topic `asset.events`, fila durável `asset.created.notifications`). Um consumidor na própria aplicação recebe o evento e registra a notificação no log.
+
+A publicação é assíncrona: se o consumidor estiver fora do ar, a mensagem fica guardada na fila e é entregue quando ele voltar, sem travar o cadastro. A interface de gerenciamento do RabbitMQ fica em `http://localhost:15672` (usuário e senha `guest` em desenvolvimento local).
+
 ## Como rodar
 
 Pré-requisitos: JDK 25 e Docker. O projeto usa o Maven Wrapper, então não é necessário instalar o Maven separadamente.
 
 ### PostgreSQL (padrão)
 
-Sobe o PostgreSQL:
+Sobe o PostgreSQL e o RabbitMQ:
 
 ```bash
 docker compose up -d
@@ -195,5 +203,5 @@ Content-Type: application/json
 - [x] Autenticação com Spring Security e JWT
 - [x] Paginação e filtros na listagem de ativos
 - [x] Migrations versionadas com Flyway
-- [ ] Mensageria com RabbitMQ
+- [x] Mensageria com RabbitMQ
 - [ ] Registro de auditoria (quem criou/alterou e quando)

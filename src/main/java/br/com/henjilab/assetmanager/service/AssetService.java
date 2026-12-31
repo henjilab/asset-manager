@@ -1,23 +1,30 @@
 package br.com.henjilab.assetmanager.service;
 
 import br.com.henjilab.assetmanager.Asset;
+import br.com.henjilab.assetmanager.config.RabbitMqConfig;
 import br.com.henjilab.assetmanager.dto.AssetRequest;
 import br.com.henjilab.assetmanager.dto.AssetResponse;
 import br.com.henjilab.assetmanager.dto.AssetUpdateRequest;
 import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
+import br.com.henjilab.assetmanager.messaging.AssetCreatedEvent;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+
 @Service
 public class AssetService {
 
     private final AssetRepository repository;
+    private final RabbitTemplate rabbitTemplate;
 
-    public AssetService(AssetRepository repository) {
+    public AssetService(AssetRepository repository, RabbitTemplate rabbitTemplate) {
         this.repository = repository;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     public AssetResponse create(AssetRequest request) {
@@ -30,13 +37,21 @@ public class AssetService {
                 request.owner(),
                 request.notes()
         );
-        return AssetResponse.from(repository.save(asset));
+        Asset savedAsset = repository.save(asset);
+
+        rabbitTemplate.convertAndSend(
+                RabbitMqConfig.EXCHANGE,
+                RabbitMqConfig.ROUTING_KEY,
+                new AssetCreatedEvent(savedAsset.getId(), savedAsset.getAssetTag(), Instant.now())
+        );
+
+        return AssetResponse.from(savedAsset);
     }
 
     public Page<AssetResponse> list(String category, String location, Pageable pageable) {
         Specification<Asset> specification = Specification.unrestricted();
 
-        if(category != null && !category.isBlank()) {
+        if (category != null && !category.isBlank()) {
             specification = specification.and(
                     (root, query, criteriaBuilder) ->
                             criteriaBuilder.equal(
@@ -44,7 +59,7 @@ public class AssetService {
             );
         }
 
-        if(location != null && !location.isBlank()) {
+        if (location != null && !location.isBlank()) {
             specification = specification.and(
                     (root, query, criteriaBuilder) ->
                             criteriaBuilder.equal(

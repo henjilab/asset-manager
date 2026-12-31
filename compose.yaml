@@ -11,6 +11,16 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  rabbitmq:
+    image: rabbitmq:4.4.1-management-alpine
+    container_name: asset-manager-rabbitmq
+    hostname: asset-manager-rabbitmq
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
   mysql:
     image: mysql:8.4
     container_name: asset-manager-mysql
@@ -29,4 +39,5 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
   mysql_data:
