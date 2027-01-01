@@ -40,7 +40,7 @@ public class GlobalExceptionHandler {
         }
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", "An asset with this assetTag already exists"));
+                .body(Map.of("error", "Invalid data"));
     }
 
     @ExceptionHandler(BadCredentialsException.class)
