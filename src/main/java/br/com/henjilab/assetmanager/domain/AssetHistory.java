@@ -24,10 +24,10 @@ public class AssetHistory {
     @Column(name = "field_name", nullable = false, length = 50)
     private String fieldName;
 
-    @Column(name = "old_value", length = 1000)
+    @Column(name = "old_value", columnDefinition = "text")
     private String oldValue;
 
-    @Column(name = "new_value", length = 1000)
+    @Column(name = "new_value", columnDefinition = "text")
     private String newValue;
 
     @Column(name = "changed_by", length = 100)

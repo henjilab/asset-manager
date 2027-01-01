@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,6 +24,7 @@ public class AssetController {
 
     @Operation(summary = "Create a new asset")
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public AssetResponse create(@RequestBody @Valid AssetRequest request) {
         return service.create(request);
     }
@@ -57,6 +59,7 @@ public class AssetController {
 
     @Operation(summary = "Delete an asset")
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

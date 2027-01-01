@@ -6,5 +6,5 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AssetHistoryRepository extends JpaRepository<AssetHistory, Long> {
-    Page<AssetHistory> findByAssetIdOrderByChangedAtAsc(Long assetId, Pageable pageable);
+    Page<AssetHistory> findByAssetIdOrderByChangedAtDesc(Long assetId, Pageable pageable);
 }

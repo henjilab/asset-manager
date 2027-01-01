@@ -158,7 +158,7 @@ public class AssetService {
 
     @Transactional(readOnly = true)
     public Page<AssetHistoryResponse> history(Long assetId, Pageable pageable) {
-        Page<AssetHistory> history = assetHistoryRepository.findByAssetIdOrderByChangedAtAsc(assetId, pageable);
+        Page<AssetHistory> history = assetHistoryRepository.findByAssetIdOrderByChangedAtDesc(assetId, pageable);
 
         if (history.getTotalElements() == 0 && !repository.existsById(assetId)) {
             throw new AssetNotFoundException(assetId);

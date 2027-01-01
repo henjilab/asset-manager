@@ -7,10 +7,9 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 - Java 25
 - Spring Boot 4.2.1 (Spring Web, Spring Data JPA, Bean Validation)
 - Spring Security com autenticação JWT (OAuth2 Resource Server)
-- PostgreSQL 17 via Docker Compose (banco padrão)
+- PostgreSQL 17 via Docker Compose
 - Flyway (migrations versionadas do schema)
 - RabbitMQ (mensageria assíncrona com Spring AMQP)
-- MySQL 8.4 via Docker Compose (profile alternativo `mysql`)
 - Swagger/OpenAPI (springdoc)
 - JUnit 5, Mockito e MockMvc (testes de service e controller)
 - H2 em memória apenas nos testes
@@ -42,7 +41,7 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 | DELETE | `/assets/{id}` | Remove um ativo                                    |
 | GET    | `/assets/{id}/history` | Histórico de alterações do ativo, paginado |
 
-O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original.
+O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original. Campo enviado vazio é recusado com **400** — ausência significa “não alterar”, vazio não apaga campo obrigatório. O cadastro responde **201 Created** e a remoção, **204 No Content**.
 
 ### Paginação e filtros
 
@@ -73,7 +72,7 @@ As credenciais e o segredo de assinatura são configurados por variáveis de amb
 
 ## Validação e erros
 
-- Os campos do cadastro são obrigatórios (`@NotBlank`), exceto `notes`, uma observação opcional sobre o ativo.
+- Os campos do cadastro são obrigatórios (`@NotBlank`), exceto `notes`, uma observação opcional sobre o ativo, limitada a 1000 caracteres (`@Size`).
 - O `assetTag` (número de patrimônio) precisa ter exatamente 6 dígitos. A regra é reforçada em três camadas: validação no DTO, `length = 6` na entidade e coluna `varchar(6)` única no banco.
 - Dado inválido retorna **400** com um mapa campo → mensagem de erro.
 - Id inexistente retorna **404** com mensagem clara: `{"error": "Asset not found: id 99"}`.
@@ -87,6 +86,7 @@ O schema é versionado com Flyway: cada mudança no banco é uma migration numer
 - `V2__add_notes_to_asset.sql` — adiciona a coluna de observações (`notes`).
 - `V3__add_audit_columns_to_asset.sql` — adiciona as colunas de auditoria (`created_at`, `created_by`, `updated_at`, `updated_by`).
 - `V4__create_asset_history_table.sql` — cria a tabela de histórico de alterações, com índice por ativo.
+- `V5__change_asset_history_values_to_text.sql` — amplia as colunas de valor do histórico para `text`, para a foto completa do ativo caber mesmo com observação longa.
 
 Migration que já foi aplicada não é editada; correções e evoluções entram como uma nova versão.
 
@@ -108,9 +108,7 @@ A publicação é assíncrona: se o consumidor estiver fora do ar, a mensagem fi
 
 Pré-requisitos: JDK 25 e Docker. O projeto usa o Maven Wrapper, então não é necessário instalar o Maven separadamente.
 
-### PostgreSQL (padrão)
-
-Sobe o PostgreSQL e o RabbitMQ:
+Sobe o PostgreSQL e o RabbitMQ (portas amarradas em `127.0.0.1`, acessíveis só da própria máquina):
 
 ```bash
 docker compose up -d
@@ -124,20 +122,6 @@ Sobe a API:
 
 No Windows PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw`.
 
-### MySQL (alternativo)
-
-Sobe o MySQL pelo profile do Docker Compose:
-
-```bash
-docker compose --profile mysql up -d mysql
-```
-
-Sobe a API com o profile `mysql` do Spring:
-
-```bash
-./mvnw spring-boot:run "-Dspring-boot.run.profiles=mysql"
-```
-
 A API fica em `http://localhost:8080` e a documentação interativa em
 `http://localhost:8080/swagger-ui.html`.
 
@@ -147,7 +131,7 @@ A API fica em `http://localhost:8080` e a documentação interativa em
 ./mvnw test
 ```
 
-São 12 testes automatizados: service, controllers, autenticação JWT e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL ou do MySQL estarem ligados.
+São 12 testes automatizados: service, controllers, autenticação JWT e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL estar ligado.
 
 ## Exemplo de uso
 
@@ -210,12 +194,14 @@ Content-Type: application/json
 - [x] Documentação com Swagger/OpenAPI
 - [x] Testes unitários do service (JUnit/Mockito)
 - [x] Testes do controller (MockMvc)
-- [x] Compatibilidade com MySQL via profile
 - [x] Autenticação com Spring Security e JWT
 - [x] Paginação e filtros na listagem de ativos
 - [x] Migrations versionadas com Flyway
 - [x] Mensageria com RabbitMQ
 - [x] Registro de auditoria (quem criou/alterou e quando)
 - [x] Histórico completo de alterações por ativo
+- [ ] Testes de integração com Testcontainers (PostgreSQL real)
+- [ ] CI com GitHub Actions rodando os testes
+- [ ] Padrão outbox para publicação de eventos
 - [ ] `publicId` UUIDv7 exposto na API
 - [ ] Front-end Angular consumindo a API

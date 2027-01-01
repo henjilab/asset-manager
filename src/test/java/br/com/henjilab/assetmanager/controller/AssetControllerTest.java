@@ -65,7 +65,7 @@ class AssetControllerTest {
                                   "owner": "owner.user"
                                 }
                                 """))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.assetTag").value("077990"))
                 .andExpect(jsonPath("$.owner").value("owner.user"));
     }

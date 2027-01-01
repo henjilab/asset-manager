@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: asset_user
       POSTGRES_PASSWORD: asset_password
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -21,23 +21,8 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
 
-  mysql:
-    image: mysql:8.4
-    container_name: asset-manager-mysql
-    profiles:
-      - mysql
-    environment:
-      MYSQL_DATABASE: asset_manager
-      MYSQL_USER: asset_user
-      MYSQL_PASSWORD: asset_password
-      MYSQL_ROOT_PASSWORD: root_password
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-
 
 volumes:
   postgres_data:
   rabbitmq_data:
-  mysql_data:
+
