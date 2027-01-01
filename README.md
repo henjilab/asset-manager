@@ -1,5 +1,7 @@
 # Asset Manager API
 
+[![CI](https://github.com/henjilab/asset-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/henjilab/asset-manager/actions/workflows/ci.yml)
+
 API REST para cadastro e controle de ativos de TI (notebooks, monitores, periféricos), construída como projeto de estudo de **Java + Spring Boot** por um técnico de suporte de campo em transição para backend.
 
 ## Tecnologias
@@ -12,6 +14,7 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 - RabbitMQ (mensageria assíncrona com Spring AMQP)
 - Swagger/OpenAPI (springdoc)
 - JUnit 5, Mockito e MockMvc (testes de service e controller)
+- GitHub Actions (CI rodando a suíte de testes a cada push e pull request)
 - H2 em memória apenas nos testes
 - Lombok
 - Maven
@@ -72,11 +75,11 @@ As credenciais e o segredo de assinatura são configurados por variáveis de amb
 
 ## Validação e erros
 
-- Os campos do cadastro são obrigatórios (`@NotBlank`), exceto `notes`, uma observação opcional sobre o ativo, limitada a 1000 caracteres (`@Size`).
+- Os campos do cadastro são obrigatórios (`@NotBlank`), exceto `notes`, uma observação opcional sobre o ativo, limitada a 1000 caracteres (`@Size`). Os campos de texto têm limite de 255 caracteres, espelhando as colunas do banco, para o erro ser recusado na validação nomeando o campo — e não estourar no banco.
 - O `assetTag` (número de patrimônio) precisa ter exatamente 6 dígitos. A regra é reforçada em três camadas: validação no DTO, `length = 6` na entidade e coluna `varchar(6)` única no banco.
 - Dado inválido retorna **400** com um mapa campo → mensagem de erro.
 - Id inexistente retorna **404** com mensagem clara: `{"error": "Asset not found: id 99"}`.
-- Patrimônio (`assetTag`) duplicado retorna **409 Conflict** — a unicidade é garantida por restrição no banco e tratada na API.
+- Patrimônio (`assetTag`) duplicado retorna **409 Conflict** — a unicidade é garantida por restrição no banco e tratada na API. Outra violação de integridade retorna **400** com a mensagem genérica `Invalid data`, sem inventar uma causa que a API não conhece.
 
 ## Banco de dados e migrations
 
@@ -131,7 +134,7 @@ A API fica em `http://localhost:8080` e a documentação interativa em
 ./mvnw test
 ```
 
-São 12 testes automatizados: service, controllers, autenticação JWT e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL estar ligado.
+São 18 testes automatizados: service, controllers, autenticação JWT, validação de entrada, tratamento de erros e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL estar ligado. A mesma suíte roda no CI (GitHub Actions) a cada push e pull request — o selo no topo deste README mostra o status da última execução.
 
 ## Exemplo de uso
 
@@ -200,8 +203,8 @@ Content-Type: application/json
 - [x] Mensageria com RabbitMQ
 - [x] Registro de auditoria (quem criou/alterou e quando)
 - [x] Histórico completo de alterações por ativo
+- [x] CI com GitHub Actions rodando os testes
 - [ ] Testes de integração com Testcontainers (PostgreSQL real)
-- [ ] CI com GitHub Actions rodando os testes
 - [ ] Padrão outbox para publicação de eventos
 - [ ] `publicId` UUIDv7 exposto na API
 - [ ] Front-end Angular consumindo a API
