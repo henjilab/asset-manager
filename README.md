@@ -28,7 +28,7 @@ O projeto segue a separação em camadas, cada uma com uma responsabilidade:
 - `repository` — conversa com o banco de dados (Spring Data JPA, sem SQL manual).
 - `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial), `AssetResponse` (saída), `AssetHistoryResponse` (saída do histórico), `LoginRequest` e `LoginResponse`. A entidade nunca é exposta diretamente.
 - `config` — configuração do Spring Security, da emissão/validação do JWT, da mensageria (exchange, fila e binding do RabbitMQ) e da auditoria (quem é o usuário logado).
-- `messaging` — evento `AssetCreatedEvent` e o consumidor que registra a notificação de ativo criado.
+- `messaging` — evento `AssetCreatedEvent`, o publicador que o envia ao RabbitMQ após o commit da transação e o consumidor que registra a notificação de ativo criado.
 - `exception` — exceções próprias e tratamento global de erros.
 - `domain` — entidades JPA: `Asset` (tabela de ativos) e `AssetHistory` (tabela de histórico de alterações).
 
@@ -104,6 +104,8 @@ O histórico é consultado em `GET /assets/{id}/history`, paginado, do registro 
 ## Mensageria
 
 Ao cadastrar um ativo, a API publica um evento `asset.created` no RabbitMQ (exchange topic `asset.events`, fila durável `asset.created.notifications`). Um consumidor na própria aplicação recebe o evento e registra a notificação no log.
+
+O service não fala direto com o RabbitMQ: ele anuncia um evento de domínio dentro da transação, e um listener transacional (`@TransactionalEventListener`, fase `AFTER_COMMIT`) só repassa o evento ao broker depois que a transação confirma no banco. Se o cadastro sofrer rollback, nenhum aviso é publicado — ninguém é notificado de um ativo que não nasceu. A janela restante (a aplicação cair entre o commit e a publicação) é o que o padrão outbox, nos próximos passos, vai fechar.
 
 A publicação é assíncrona: se o consumidor estiver fora do ar, a mensagem fica guardada na fila e é entregue quando ele voltar, sem travar o cadastro. A interface de gerenciamento do RabbitMQ fica em `http://localhost:15672` (usuário e senha `guest` em desenvolvimento local).
 
@@ -205,6 +207,7 @@ Content-Type: application/json
 - [x] Histórico completo de alterações por ativo
 - [x] CI com GitHub Actions rodando os testes
 - [x] Testes de integração com Testcontainers (PostgreSQL real)
+- [x] Publicação de eventos só após o commit da transação
 - [ ] Padrão outbox para publicação de eventos
 - [ ] `publicId` UUIDv7 exposto na API
 - [ ] Front-end Angular consumindo a API

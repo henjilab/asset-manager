@@ -1,6 +1,5 @@
 package br.com.henjilab.assetmanager.service;
 
-import br.com.henjilab.assetmanager.config.RabbitMqConfig;
 import br.com.henjilab.assetmanager.domain.Asset;
 import br.com.henjilab.assetmanager.domain.AssetHistory;
 import br.com.henjilab.assetmanager.dto.AssetRequest;
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -28,7 +27,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,7 +40,7 @@ class AssetServiceTest {
     private AssetHistoryRepository assetHistoryRepository;
 
     @Mock
-    private RabbitTemplate rabbitTemplate;
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private AssetService service;
@@ -66,11 +64,7 @@ class AssetServiceTest {
         assertEquals("Notebook", response.category());
         assertEquals("owner.user", response.owner());
 
-        verify(rabbitTemplate).convertAndSend(
-                eq(RabbitMqConfig.EXCHANGE),
-                eq(RabbitMqConfig.ROUTING_KEY),
-                any(AssetCreatedEvent.class)
-        );
+        verify(eventPublisher).publishEvent(any(AssetCreatedEvent.class));
     }
 
     @Test

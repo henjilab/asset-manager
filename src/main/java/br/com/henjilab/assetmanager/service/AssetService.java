@@ -1,6 +1,5 @@
 package br.com.henjilab.assetmanager.service;
 
-import br.com.henjilab.assetmanager.config.RabbitMqConfig;
 import br.com.henjilab.assetmanager.domain.Asset;
 import br.com.henjilab.assetmanager.domain.AssetHistory;
 import br.com.henjilab.assetmanager.dto.AssetHistoryResponse;
@@ -11,7 +10,7 @@ import br.com.henjilab.assetmanager.exception.AssetNotFoundException;
 import br.com.henjilab.assetmanager.messaging.AssetCreatedEvent;
 import br.com.henjilab.assetmanager.repository.AssetHistoryRepository;
 import br.com.henjilab.assetmanager.repository.AssetRepository;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,12 +30,12 @@ import java.util.Objects;
 public class AssetService {
 
     private final AssetRepository repository;
-    private final RabbitTemplate rabbitTemplate;
+    private final ApplicationEventPublisher eventPublisher;
     private final AssetHistoryRepository assetHistoryRepository;
 
-    public AssetService(AssetRepository repository, RabbitTemplate rabbitTemplate, AssetHistoryRepository assetHistoryRepository) {
+    public AssetService(AssetRepository repository, ApplicationEventPublisher eventPublisher, AssetHistoryRepository assetHistoryRepository) {
         this.repository = repository;
-        this.rabbitTemplate = rabbitTemplate;
+        this.eventPublisher = eventPublisher;
         this.assetHistoryRepository = assetHistoryRepository;
     }
 
@@ -63,9 +62,7 @@ public class AssetService {
 
         recordChange(savedAsset.getId(), "created", null, snapshot(savedAsset), currentUsername());
 
-        rabbitTemplate.convertAndSend(
-                RabbitMqConfig.EXCHANGE,
-                RabbitMqConfig.ROUTING_KEY,
+        eventPublisher.publishEvent(
                 new AssetCreatedEvent(savedAsset.getId(), savedAsset.getAssetTag(), Instant.now())
         );
 
