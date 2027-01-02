@@ -15,7 +15,7 @@ API REST para cadastro e controle de ativos de TI (notebooks, monitores, perifé
 - Swagger/OpenAPI (springdoc)
 - JUnit 5, Mockito e MockMvc (testes de service e controller)
 - GitHub Actions (CI rodando a suíte de testes a cada push e pull request)
-- H2 em memória apenas nos testes
+- Testcontainers (PostgreSQL 17 real e descartável nos testes)
 - Lombok
 - Maven
 
@@ -134,7 +134,7 @@ A API fica em `http://localhost:8080` e a documentação interativa em
 ./mvnw test
 ```
 
-São 18 testes automatizados: service, controllers, autenticação JWT, validação de entrada, tratamento de erros e carregamento do contexto. Eles usam H2 em memória e não dependem do PostgreSQL estar ligado. A mesma suíte roda no CI (GitHub Actions) a cada push e pull request — o selo no topo deste README mostra o status da última execução.
+São 18 testes automatizados: service, controllers, autenticação JWT, validação de entrada, tratamento de erros e carregamento do contexto. O teste de contexto sobe um PostgreSQL 17 real e descartável via Testcontainers e aplica as migrations do Flyway do zero, provando que o schema sobe no mesmo banco usado pela aplicação — é preciso ter o Docker rodando. A mesma suíte roda no CI (GitHub Actions) a cada push e pull request — o selo no topo deste README mostra o status da última execução.
 
 ## Exemplo de uso
 
@@ -204,7 +204,7 @@ Content-Type: application/json
 - [x] Registro de auditoria (quem criou/alterou e quando)
 - [x] Histórico completo de alterações por ativo
 - [x] CI com GitHub Actions rodando os testes
-- [ ] Testes de integração com Testcontainers (PostgreSQL real)
+- [x] Testes de integração com Testcontainers (PostgreSQL real)
 - [ ] Padrão outbox para publicação de eventos
 - [ ] `publicId` UUIDv7 exposto na API
 - [ ] Front-end Angular consumindo a API
