@@ -134,7 +134,7 @@ A API fica em `http://localhost:8080` e a documentação interativa em
 ./mvnw test
 ```
 
-São 18 testes automatizados: service, controllers, autenticação JWT, validação de entrada, tratamento de erros e carregamento do contexto. O teste de contexto sobe um PostgreSQL 17 real e descartável via Testcontainers e aplica as migrations do Flyway do zero, provando que o schema sobe no mesmo banco usado pela aplicação — é preciso ter o Docker rodando. A mesma suíte roda no CI (GitHub Actions) a cada push e pull request — o selo no topo deste README mostra o status da última execução.
+São 19 testes automatizados: service, controllers, autenticação JWT, validação de entrada, tratamento de erros, carregamento do contexto e um teste de integração do fluxo completo. Os testes que tocam o banco sobem um PostgreSQL 17 real e descartável via Testcontainers e aplicam as migrations do Flyway do zero, provando que o schema sobe no mesmo banco usado pela aplicação — é preciso ter o Docker rodando. O teste de integração cadastra um ativo com observação no limite, altera um campo, exclui o ativo e confere o histórico do mais recente para o mais antigo. A mesma suíte roda no CI (GitHub Actions) a cada push e pull request — o selo no topo deste README mostra o status da última execução.
 
 ## Exemplo de uso
 

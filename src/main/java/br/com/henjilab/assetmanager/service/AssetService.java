@@ -143,9 +143,9 @@ public class AssetService {
     }
 
     public void delete(Long id) {
-        Asset deletable = findAsset(id);
-        recordChange(id, "deleted", snapshot(deletable), null, currentUsername());
-        repository.delete(deletable);
+        Asset asset = findAsset(id);
+        recordChange(id, "deleted", snapshot(asset), null, currentUsername());
+        repository.delete(asset);
     }
 
     private void recordChange(Long assetId, String fieldName, String oldValue, String newValue, String changedBy) {
