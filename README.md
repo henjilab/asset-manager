@@ -71,7 +71,7 @@ Authorization: Bearer <token>
 
 Sem token válido, os endpoints de ativos retornam **401 Unauthorized**. Credenciais inválidas no login também retornam **401**, com a mensagem genérica `Invalid username or password`. O token expira em 30 minutos.
 
-As credenciais e o segredo de assinatura são configurados por variáveis de ambiente (`APP_USERNAME`, `APP_PASSWORD` e `JWT_SECRET`). Os valores padrão do projeto são apenas para desenvolvimento local.
+As credenciais e o segredo de assinatura são configurados por variáveis de ambiente (`APP_USERNAME`, `APP_PASSWORD` e `JWT_SECRET`), sem valor padrão: sem elas, a aplicação recusa subir. Para desenvolvimento local, o perfil `local` (`application-local.properties`) traz valores de exemplo — nunca use esses valores fora da sua máquina.
 
 ## Validação e erros
 
@@ -119,13 +119,13 @@ Sobe o PostgreSQL e o RabbitMQ (portas amarradas em `127.0.0.1`, acessíveis só
 docker compose up -d
 ```
 
-Sobe a API:
+Sobe a API com o perfil de desenvolvimento local:
 
 ```bash
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-No Windows PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw`.
+No Windows PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw` e coloque o argumento entre aspas: `"-Dspring-boot.run.profiles=local"`. Sem o perfil `local`, defina as variáveis `APP_USERNAME`, `APP_PASSWORD` e `JWT_SECRET` — sem elas a aplicação não sobe, de propósito.
 
 A API fica em `http://localhost:8080` e a documentação interativa em
 `http://localhost:8080/swagger-ui.html`.
