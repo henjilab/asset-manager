@@ -2,53 +2,55 @@
 
 [![CI](https://github.com/henjilab/asset-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/henjilab/asset-manager/actions/workflows/ci.yml)
 
-API REST para cadastro e controle de ativos de TI (notebooks, monitores, periféricos), construída como projeto de estudo de **Java + Spring Boot** por um técnico de suporte de campo em transição para backend.
+> **Resumo em português:** API REST para cadastro e controle de ativos de TI, construída como projeto de estudo de Java + Spring Boot por um técnico de suporte de campo em transição para backend. Inclui autenticação JWT, PostgreSQL com migrations Flyway, mensageria com RabbitMQ publicada só após o commit, auditoria e histórico completo de alterações, 19 testes automatizados com Testcontainers e CI no GitHub Actions. O restante deste README está em inglês.
 
-## Tecnologias
+A REST API for registering and tracking IT assets (notebooks, monitors, peripherals), built as a **Java + Spring Boot** learning project by an IT field support technician transitioning into backend development.
+
+## Tech stack
 
 - Java 25
 - Spring Boot 4.2.1 (Spring Web, Spring Data JPA, Bean Validation)
-- Spring Security com autenticação JWT (OAuth2 Resource Server)
+- Spring Security with JWT authentication (OAuth2 Resource Server)
 - PostgreSQL 17 via Docker Compose
-- Flyway (migrations versionadas do schema)
-- RabbitMQ (mensageria assíncrona com Spring AMQP)
+- Flyway (versioned schema migrations)
+- RabbitMQ (asynchronous messaging with Spring AMQP)
 - Swagger/OpenAPI (springdoc)
-- JUnit 5, Mockito e MockMvc (testes de service e controller)
-- GitHub Actions (CI rodando a suíte de testes a cada push e pull request)
-- Testcontainers (PostgreSQL 17 real e descartável nos testes)
+- JUnit 5, Mockito and MockMvc (service and controller tests)
+- GitHub Actions (CI running the test suite on every push and pull request)
+- Testcontainers (real, disposable PostgreSQL 17 in tests)
 - Lombok
 - Maven
 
-## Arquitetura
+## Architecture
 
-O projeto segue a separação em camadas, cada uma com uma responsabilidade:
+The project follows a layered architecture, each layer with a single responsibility:
 
-- `controller` — recebe as requisições HTTP e devolve as respostas em JSON. Só conhece os DTOs.
-- `service` — concentra as regras de negócio e a conversão entre DTOs e entidade.
-- `repository` — conversa com o banco de dados (Spring Data JPA, sem SQL manual).
-- `dto` — contrato da API: `AssetRequest` (entrada do cadastro), `AssetUpdateRequest` (entrada da atualização parcial), `AssetResponse` (saída), `AssetHistoryResponse` (saída do histórico), `LoginRequest` e `LoginResponse`. A entidade nunca é exposta diretamente.
-- `config` — configuração do Spring Security, da emissão/validação do JWT, da mensageria (exchange, fila e binding do RabbitMQ) e da auditoria (quem é o usuário logado).
-- `messaging` — evento `AssetCreatedEvent`, o publicador que o envia ao RabbitMQ após o commit da transação e o consumidor que registra a notificação de ativo criado.
-- `exception` — exceções próprias e tratamento global de erros.
-- `domain` — entidades JPA: `Asset` (tabela de ativos) e `AssetHistory` (tabela de histórico de alterações).
+- `controller` — receives HTTP requests and returns JSON responses. It only knows the DTOs.
+- `service` — holds the business rules and the conversion between DTOs and the entity.
+- `repository` — talks to the database (Spring Data JPA, no hand-written SQL).
+- `dto` — the API contract: `AssetRequest` (create input), `AssetUpdateRequest` (partial update input), `AssetResponse` (output), `AssetHistoryResponse` (history output), `LoginRequest` and `LoginResponse`. The entity is never exposed directly.
+- `config` — Spring Security setup, JWT issuing/validation, messaging (RabbitMQ exchange, queue and binding) and auditing (who the logged-in user is).
+- `messaging` — the `AssetCreatedEvent`, the publisher that sends it to RabbitMQ after the transaction commits, and the consumer that logs the asset-created notification.
+- `exception` — custom exceptions and global error handling.
+- `domain` — JPA entities: `Asset` (assets table) and `AssetHistory` (change history table).
 
 ## Endpoints
 
-| Método | Rota           | Descrição                                          |
-|--------|----------------|----------------------------------------------------|
-| POST   | `/auth/login`  | Autentica e retorna um JWT                         |
-| POST   | `/assets`      | Cadastra um novo ativo                             |
-| GET    | `/assets`      | Lista ativos com paginação e filtros               |
-| GET    | `/assets/{id}` | Busca um ativo pelo id                             |
-| PATCH  | `/assets/{id}` | Atualiza parcialmente um ativo                     |
-| DELETE | `/assets/{id}` | Remove um ativo                                    |
-| GET    | `/assets/{id}/history` | Histórico de alterações do ativo, paginado |
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/auth/login` | Authenticates and returns a JWT |
+| POST | `/assets` | Registers a new asset |
+| GET | `/assets` | Lists assets with pagination and filters |
+| GET | `/assets/{id}` | Fetches an asset by id |
+| PATCH | `/assets/{id}` | Partially updates an asset |
+| DELETE | `/assets/{id}` | Deletes an asset |
+| GET | `/assets/{id}/history` | Paginated change history for the asset |
 
-O PATCH é parcial: só os campos enviados no JSON são alterados, os demais mantêm o valor original. Campo enviado vazio é recusado com **400** — ausência significa “não alterar”, vazio não apaga campo obrigatório. O cadastro responde **201 Created** e a remoção, **204 No Content**.
+PATCH is partial: only the fields sent in the JSON are changed, the rest keep their original values. A field sent blank is rejected with **400** — absence means "do not change", blank does not erase a required field. Creation responds **201 Created** and deletion **204 No Content**.
 
-### Paginação e filtros
+### Pagination and filters
 
-A listagem é paginada e aceita filtros opcionais por categoria e local:
+Listing is paginated and accepts optional filters by category and location:
 
 ```http
 GET /assets?page=0&size=10&sort=id,asc
@@ -56,91 +58,101 @@ GET /assets?category=Notebook
 GET /assets?location=TI&page=0&size=2
 ```
 
-- `page` começa em 0 e o tamanho padrão é 10, com teto de 100 por página.
-- Os filtros `category` e `location` são opcionais, combináveis e ignoram maiúsculas/minúsculas.
-- A resposta traz os itens em `content` e os totais em `page` (`totalElements` e `totalPages`), refletindo o filtro aplicado.
-- Filtro sem resultado retorna página vazia com status 200.
+- `page` starts at 0, the default size is 10, and the ceiling is 100 per page.
+- The `category` and `location` filters are optional, combinable and case-insensitive.
+- The response carries the items in `content` and the totals in `page` (`totalElements` and `totalPages`), reflecting the applied filter.
+- A filter with no results returns an empty page with status 200.
 
-## Autenticação
+## Authentication
 
-A API é stateless e usa JWT. Faça login em `POST /auth/login` e envie o token retornado nas demais requisições:
+The API is stateless and uses JWT. Log in at `POST /auth/login` and send the returned token on the other requests:
 
 ```http
 Authorization: Bearer <token>
 ```
 
-Sem token válido, os endpoints de ativos retornam **401 Unauthorized**. Credenciais inválidas no login também retornam **401**, com a mensagem genérica `Invalid username or password`. O token expira em 30 minutos.
+Without a valid token, the asset endpoints return **401 Unauthorized**. Invalid credentials at login also return **401**, with the generic message `Invalid username or password`. The token expires after 30 minutes.
 
-As credenciais e o segredo de assinatura são configurados por variáveis de ambiente (`APP_USERNAME`, `APP_PASSWORD` e `JWT_SECRET`), sem valor padrão: sem elas, a aplicação recusa subir. Para desenvolvimento local, o perfil `local` (`application-local.properties`) traz valores de exemplo — nunca use esses valores fora da sua máquina.
+Credentials and the signing secret come from environment variables (`APP_USERNAME`, `APP_PASSWORD` and `JWT_SECRET`) with no default value: without them, the application refuses to start. For local development, the `local` profile (`application-local.properties`) provides example values — never use those values outside your own machine.
 
-## Validação e erros
+## Validation and errors
 
-- Os campos do cadastro são obrigatórios (`@NotBlank`), exceto `notes`, uma observação opcional sobre o ativo, limitada a 1000 caracteres (`@Size`). Os campos de texto têm limite de 255 caracteres, espelhando as colunas do banco, para o erro ser recusado na validação nomeando o campo — e não estourar no banco.
-- O `assetTag` (número de patrimônio) precisa ter exatamente 6 dígitos. A regra é reforçada em três camadas: validação no DTO, `length = 6` na entidade e coluna `varchar(6)` única no banco.
-- Dado inválido retorna **400** com um mapa campo → mensagem de erro.
-- Id inexistente retorna **404** com mensagem clara: `{"error": "Asset not found: id 99"}`.
-- Patrimônio (`assetTag`) duplicado retorna **409 Conflict** — a unicidade é garantida por restrição no banco e tratada na API. Outra violação de integridade retorna **400** com a mensagem genérica `Invalid data`, sem inventar uma causa que a API não conhece.
+- Create fields are required (`@NotBlank`), except `notes`, an optional remark about the asset capped at 1000 characters (`@Size`). Text fields are capped at 255 characters, mirroring the database columns, so invalid input is rejected by validation naming the field — instead of blowing up in the database.
+- The `assetTag` (asset number) must be exactly 6 digits. The rule is enforced in three layers: DTO validation, `length = 6` on the entity, and a unique `varchar(6)` column in the database.
+- Invalid data returns **400** with a field → error message map.
+- A nonexistent id returns **404** with a clear message: `{"error": "Asset not found: id 99"}`.
+- A duplicate `assetTag` returns **409 Conflict** — uniqueness is guaranteed by a database constraint and handled by the API. Any other integrity violation returns **400** with the generic message `Invalid data`, without inventing a cause the API does not know.
 
-## Banco de dados e migrations
+## Database and migrations
 
-O schema é versionado com Flyway: cada mudança no banco é uma migration numerada em `src/main/resources/db/migration`, aplicada automaticamente na subida da aplicação. O Hibernate roda com `ddl-auto=validate` — ele apenas confere se a entidade bate com a tabela, sem criar ou alterar nada.
+The schema is versioned with Flyway: every database change is a numbered migration in `src/main/resources/db/migration`, applied automatically when the application starts. Hibernate runs with `ddl-auto=validate` — it only checks that the entity matches the table, creating or altering nothing.
 
-- `V1__create_asset_table.sql` — cria a sequence e a tabela de ativos.
-- `V2__add_notes_to_asset.sql` — adiciona a coluna de observações (`notes`).
-- `V3__add_audit_columns_to_asset.sql` — adiciona as colunas de auditoria (`created_at`, `created_by`, `updated_at`, `updated_by`).
-- `V4__create_asset_history_table.sql` — cria a tabela de histórico de alterações, com índice por ativo.
-- `V5__change_asset_history_values_to_text.sql` — amplia as colunas de valor do histórico para `text`, para a foto completa do ativo caber mesmo com observação longa.
+- `V1__create_asset_table.sql` — creates the sequence and the assets table.
+- `V2__add_notes_to_asset.sql` — adds the remarks column (`notes`).
+- `V3__add_audit_columns_to_asset.sql` — adds the audit columns (`created_at`, `created_by`, `updated_at`, `updated_by`).
+- `V4__create_asset_history_table.sql` — creates the change history table, indexed by asset.
+- `V5__change_asset_history_values_to_text.sql` — widens the history value columns to `text`, so the full asset snapshot fits even with long remarks.
 
-Migration que já foi aplicada não é editada; correções e evoluções entram como uma nova versão.
+An applied migration is never edited; fixes and evolution ship as a new version.
 
-## Auditoria e histórico
+## Auditing and history
 
-Cada ativo carrega quem o criou e quem o alterou por último, e quando: `createdAt`, `createdBy`, `updatedAt` e `updatedBy`, preenchidos automaticamente pelo Spring Data JPA a partir do usuário do JWT. Os campos de criação nunca são sobrescritos.
+Each asset carries who created it and who last changed it, and when: `createdAt`, `createdBy`, `updatedAt` and `updatedBy`, filled automatically by Spring Data JPA from the JWT user. Creation fields are never overwritten.
 
-Além disso, toda alteração fica registrada numa tabela de histórico, uma linha por campo alterado, com valor antigo, valor novo, quem alterou e quando. A criação e a remoção do ativo também geram registro, com uma foto completa do ativo em JSON — dá para ver como ele nasceu e como estava quando foi removido.
+On top of that, every change is recorded in a history table, one row per changed field, with the old value, the new value, who changed it and when. Creating and deleting an asset also generate a record, with a full JSON snapshot of the asset — you can see how it was born and how it looked when it was removed.
 
-O histórico é consultado em `GET /assets/{id}/history`, paginado, do registro mais recente para o mais antigo. Ele sobrevive à remoção do ativo: um ativo deletado continua tendo seu histórico consultável. O endpoint só retorna **404** quando não existe ativo nem histórico para o id informado; página além do fim retorna lista vazia com os totais da paginação.
+History is queried at `GET /assets/{id}/history`, paginated, newest first. It survives asset deletion: a deleted asset keeps a queryable history. The endpoint only returns **404** when neither an asset nor history exists for the given id; a page beyond the end returns an empty list with the pagination totals.
 
-## Mensageria
+## Messaging
 
-Ao cadastrar um ativo, a API publica um evento `asset.created` no RabbitMQ (exchange topic `asset.events`, fila durável `asset.created.notifications`). Um consumidor na própria aplicação recebe o evento e registra a notificação no log.
+When an asset is registered, the API publishes an `asset.created` event to RabbitMQ (topic exchange `asset.events`, durable queue `asset.created.notifications`). A consumer inside the application receives the event and logs the notification.
 
-O service não fala direto com o RabbitMQ: ele anuncia um evento de domínio dentro da transação, e um listener transacional (`@TransactionalEventListener`, fase `AFTER_COMMIT`) só repassa o evento ao broker depois que a transação confirma no banco. Se o cadastro sofrer rollback, nenhum aviso é publicado — ninguém é notificado de um ativo que não nasceu. A janela restante (a aplicação cair entre o commit e a publicação) é o que o padrão outbox, nos próximos passos, vai fechar.
+The service does not talk to RabbitMQ directly: it announces a domain event inside the transaction, and a transactional listener (`@TransactionalEventListener`, `AFTER_COMMIT` phase) only forwards the event to the broker after the transaction commits to the database. If the registration rolls back, no notification is published — nobody is told about an asset that was never born. The remaining window (the application crashing between commit and publish) is what the outbox pattern, in the next steps, will close.
 
-A publicação é assíncrona: se o consumidor estiver fora do ar, a mensagem fica guardada na fila e é entregue quando ele voltar, sem travar o cadastro. A interface de gerenciamento do RabbitMQ fica em `http://localhost:15672` (usuário e senha `guest` em desenvolvimento local).
+Publishing is asynchronous: if the consumer is down, the message waits in the queue and is delivered when it returns, without blocking registration. The RabbitMQ management UI is at `http://localhost:15672` (user and password `guest` in local development).
 
-## Como rodar
+## Decisions and what broke
 
-Pré-requisitos: JDK 25 e Docker. O projeto usa o Maven Wrapper, então não é necessário instalar o Maven separadamente.
+Things that went wrong while building this, and what changed because of them:
 
-Sobe o PostgreSQL e o RabbitMQ (portas amarradas em `127.0.0.1`, acessíveis só da própria máquina):
+- **History values overflowed their column.** The history stored old/new values in `varchar(255)`, but a full asset snapshot with long remarks does not fit. The fix was a new Flyway migration (V5) widening the columns to `text` — and the lesson that a column size is a design decision, not a default.
+- **An error message lied.** The generic integrity-violation handler returned status 400 with a message copied from the duplicate-assetTag branch, telling users the asset tag already existed when something else had failed. It now returns a generic `Invalid data`, and field size limits mirror the database columns so validation rejects bad input naming the field, instead of the database rejecting it anonymously.
+- **Events could announce a rollback.** The service originally published to RabbitMQ inside the transaction: if the database rolled back afterwards, a notification about a nonexistent asset had already left. The service now announces a domain event and a transactional listener forwards it only after commit. The remaining gap — crashing between commit and publish — is exactly what the outbox pattern solves, and it is next on the list.
+- **Secrets had defaults.** Username, password and JWT secret shipped with fallback values, so the API would happily start anywhere with example credentials. They now come from environment variables with no default: without them the application refuses to start (fail closed). Example values live only behind an explicit `local` profile.
+- **CI failed on a permission bit.** The first GitHub Actions run went red because `mvnw` was not executable in the repository — invisible on Windows, fatal on Linux. Fixed by setting the executable bit in Git; the pipeline has been green since.
+- **Tests ran on a different database than production.** The suite used H2 while the application used PostgreSQL, so green tests proved less than they seemed. Tests now run against a real PostgreSQL 17 via Testcontainers, applying the Flyway migrations from scratch — including an integration test that creates, updates, deletes and then reads the history of an asset end to end.
+
+## Running it
+
+Prerequisites: JDK 25 and Docker. The project uses the Maven Wrapper, so Maven does not need to be installed separately.
+
+Start PostgreSQL and RabbitMQ (ports bound to `127.0.0.1`, reachable only from your own machine):
 
 ```bash
 docker compose up -d
 ```
 
-Sobe a API com o perfil de desenvolvimento local:
+Start the API with the local development profile:
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-No Windows PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw` e coloque o argumento entre aspas: `"-Dspring-boot.run.profiles=local"`. Sem o perfil `local`, defina as variáveis `APP_USERNAME`, `APP_PASSWORD` e `JWT_SECRET` — sem elas a aplicação não sobe, de propósito.
+On Windows PowerShell, use `.\mvnw.cmd` instead of `./mvnw` and quote the argument: `"-Dspring-boot.run.profiles=local"`. Without the `local` profile, set the `APP_USERNAME`, `APP_PASSWORD` and `JWT_SECRET` variables — without them the application will not start, on purpose.
 
-A API fica em `http://localhost:8080` e a documentação interativa em
-`http://localhost:8080/swagger-ui.html`.
+The API runs at `http://localhost:8080` and the interactive documentation at `http://localhost:8080/swagger-ui.html`.
 
-### Testes
+### Tests
 
 ```bash
 ./mvnw test
 ```
 
-São 19 testes automatizados: service, controllers, autenticação JWT, validação de entrada, tratamento de erros, carregamento do contexto e um teste de integração do fluxo completo. Os testes que tocam o banco sobem um PostgreSQL 17 real e descartável via Testcontainers e aplicam as migrations do Flyway do zero, provando que o schema sobe no mesmo banco usado pela aplicação — é preciso ter o Docker rodando. O teste de integração cadastra um ativo com observação no limite, altera um campo, exclui o ativo e confere o histórico do mais recente para o mais antigo. A mesma suíte roda no CI (GitHub Actions) a cada push e pull request — o selo no topo deste README mostra o status da última execução.
+There are 19 automated tests: service, controllers, JWT authentication, input validation, error handling, context loading and one full-flow integration test. Tests that touch the database start a real, disposable PostgreSQL 17 via Testcontainers and apply the Flyway migrations from scratch, proving the schema comes up on the same database the application uses — Docker must be running. The integration test registers an asset with remarks at the limit, changes one field, deletes the asset and checks the history from newest to oldest. The same suite runs in CI (GitHub Actions) on every push and pull request — the badge at the top of this README shows the latest run.
 
-## Exemplo de uso
+## Usage example
 
-Fazer login:
+Log in:
 
 ```http
 POST http://localhost:8080/auth/login
@@ -152,7 +164,7 @@ Content-Type: application/json
 }
 ```
 
-Cadastrar um ativo com o token retornado:
+Register an asset with the returned token:
 
 ```http
 POST http://localhost:8080/assets
@@ -170,14 +182,14 @@ Content-Type: application/json
 }
 ```
 
-Listar notebooks paginados:
+List notebooks, paginated:
 
 ```http
 GET http://localhost:8080/assets?category=Notebook&page=0&size=10
 Authorization: Bearer <token>
 ```
 
-Atualizar só o local do ativo 1:
+Update only the location of asset 1:
 
 ```http
 PATCH http://localhost:8080/assets/1
@@ -189,25 +201,25 @@ Content-Type: application/json
 }
 ```
 
-## Próximos passos
+## Next steps
 
-- [x] Tratamento de erros (404 para ativo não encontrado)
-- [x] Validação dos dados de entrada (Bean Validation)
-- [x] Camada de serviço (service)
-- [x] DTOs de entrada e saída
-- [x] PostgreSQL no lugar do H2
-- [x] Documentação com Swagger/OpenAPI
-- [x] Testes unitários do service (JUnit/Mockito)
-- [x] Testes do controller (MockMvc)
-- [x] Autenticação com Spring Security e JWT
-- [x] Paginação e filtros na listagem de ativos
-- [x] Migrations versionadas com Flyway
-- [x] Mensageria com RabbitMQ
-- [x] Registro de auditoria (quem criou/alterou e quando)
-- [x] Histórico completo de alterações por ativo
-- [x] CI com GitHub Actions rodando os testes
-- [x] Testes de integração com Testcontainers (PostgreSQL real)
-- [x] Publicação de eventos só após o commit da transação
-- [ ] Padrão outbox para publicação de eventos
-- [ ] `publicId` UUIDv7 exposto na API
-- [ ] Front-end Angular consumindo a API
+- [x] Error handling (404 for asset not found)
+- [x] Input validation (Bean Validation)
+- [x] Service layer
+- [x] Input and output DTOs
+- [x] PostgreSQL instead of H2
+- [x] Swagger/OpenAPI documentation
+- [x] Service unit tests (JUnit/Mockito)
+- [x] Controller tests (MockMvc)
+- [x] Authentication with Spring Security and JWT
+- [x] Pagination and filters on asset listing
+- [x] Versioned migrations with Flyway
+- [x] Messaging with RabbitMQ
+- [x] Audit fields (who created/changed it and when)
+- [x] Full change history per asset
+- [x] CI with GitHub Actions running the tests
+- [x] Integration tests with Testcontainers (real PostgreSQL)
+- [x] Event publishing only after transaction commit
+- [ ] Angular front-end consuming the API
+- [ ] Outbox pattern for event publishing
+- [ ] `publicId` UUIDv7 exposed in the API
